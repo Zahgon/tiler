@@ -126,30 +126,7 @@ class Merger:
         Returns:
             np.ndarray: n-dimensional window of the given shape and function
         """
-
-        w = np.ones(shape, dtype=self.weights_dtype)
-        overlap = self.tiler._tile_overlap
-        for axis, length in enumerate(shape):
-            if axis == self.tiler.channel_dimension:
-                # channel dimension should have weight of 1 everywhere
-                win = get_window("boxcar", length)
-            else:
-                if window == "overlap-tile":
-                    axis_overlap = overlap[axis] // 2
-                    win = np.zeros(length)
-                    win[axis_overlap:-axis_overlap] = 1
-                else:
-                    win = get_window(window, length)
-
-            for i in range(len(shape)):
-                if i == axis:
-                    continue
-                else:
-                    win = np.stack([win] * shape[i], axis=i)
-
-            w *= win.astype(self.weights_dtype)
-
-        return w
+        pass
 
     def set_window(self, window: Union[None, str, np.ndarray] = None) -> None:
         """Sets window function depending on the given window function.
@@ -162,26 +139,7 @@ class Merger:
         Returns:
             None
         """
-
-        # Warn user that changing window type after some elements were already visited is a bad idea.
-        if np.count_nonzero(self.data_visits):
-            warnings.warn("You are setting window type after some elements were already added.", stacklevel=2)
-
-        # Default window is boxcar
-        if window is None:
-            window = "boxcar"
-
-        # Generate or set a window function
-        if isinstance(window, str):
-            if window not in self.SUPPORTED_WINDOWS:
-                raise ValueError("Unsupported window, please check docs")
-            self.window = self._generate_window(window, self.tiler.tile_shape)
-        elif isinstance(window, np.ndarray):
-            if not np.array_equal(window.shape, self.tiler.tile_shape):
-                raise ValueError("Window function must have the same shape as tile shape.")
-            self.window = window.astype(self.weights_dtype)
-        else:
-            raise ValueError(f"Unsupported type for window function ({type(window)}), expected str or np.ndarray.")
+        pass
 
     def reset(self, save_visits: bool = True) -> None:
         """Reset data, weights and optional data_visits buffers.
@@ -195,21 +153,7 @@ class Merger:
         Returns:
             None
         """
-
-        padded_data_shape = self.tiler._new_shape
-
-        # Image holds sum of all processed tiles multiplied by the window
-        if self.logits:
-            self.data = np.zeros((self.logits, *padded_data_shape), dtype=self.data_dtype)
-        else:
-            self.data = np.zeros(padded_data_shape, dtype=self.data_dtype)
-
-        # Data visits holds the number of times each element was assigned
-        if save_visits:
-            self.data_visits = np.zeros(padded_data_shape, dtype=np.uint32)  # uint32 ought to be enough for anyone :)
-
-        # Total data window (weight) coefficients
-        self.weights_sum = np.zeros(padded_data_shape, dtype=self.weights_dtype)
+        pass
 
     def add(self, tile_id: int, data: np.ndarray) -> None:
         """Adds `tile_id`-th tile into Merger.
@@ -222,43 +166,7 @@ class Merger:
         Returns:
             None
         """
-        if tile_id < 0 or tile_id >= len(self.tiler):
-            raise IndexError(
-                f"Out of bounds, there is no tile {tile_id}. There are {len(self.tiler)} tiles, starting from index 0."
-            )
-
-        data_shape = np.array(data.shape)
-        expected_tile_shape = (
-            ((self.logits,) + tuple(self.tiler.tile_shape)) if self.logits > 0 else tuple(self.tiler.tile_shape)
-        )
-
-        if self.tiler.mode != "irregular":
-            if not np.all(np.equal(data_shape, expected_tile_shape)):
-                raise ValueError(
-                    f"Passed data shape ({data_shape}) does not fit expected tile shape ({expected_tile_shape})."
-                )
-        else:
-            if not np.all(np.less_equal(data_shape, expected_tile_shape)):
-                raise ValueError(
-                    f"Passed data shape ({data_shape}) must be less or equal than tile shape ({expected_tile_shape})."
-                )
-
-        # Select coordinates for data
-        shape_diff = expected_tile_shape - data_shape
-        a, b = self.tiler.get_tile_bbox(tile_id, with_channel_dim=True)
-
-        sl = [slice(x, y - shape_diff[i]) for i, (x, y) in enumerate(zip(a, b))]
-        win_sl = [slice(None, -diff) if (diff > 0) else slice(None, None) for diff in shape_diff]
-
-        if self.logits > 0:
-            self.data[tuple([slice(None, None, None)] + sl)] += data * self.window[tuple(win_sl[1:])]
-            self.weights_sum[tuple(sl)] += self.window[tuple(win_sl[1:])]
-        else:
-            self.data[tuple(sl)] += data * self.window[tuple(win_sl)]
-            self.weights_sum[tuple(sl)] += self.window[tuple(win_sl)]
-
-        if self.data_visits is not None:
-            self.data_visits[tuple(sl)] += 1
+        pass
 
     def add_batch(self, batch_id: int, batch_size: int, data: np.ndarray) -> None:
         """Adds `batch_id`-th batch of `batch_size` tiles into Merger.
@@ -273,19 +181,7 @@ class Merger:
         Returns:
             None
         """
-
-        # calculate total number of batches
-        div, mod = np.divmod(len(self.tiler), batch_size)
-        n_batches = (div + 1) if mod > 0 else div
-
-        if batch_id < 0 or batch_id >= n_batches:
-            raise IndexError(f"Out of bounds. There are {n_batches} batches of {batch_size}, starting from index 0.")
-
-        # add each tile in a batch with computed tile_id
-        for data_i, tile_i in enumerate(
-            range(batch_id * batch_size, min((batch_id + 1) * batch_size, len(self.tiler)))
-        ):
-            self.add(tile_i, data[data_i])
+        pass
 
     def _unpad(self, data: np.ndarray, extra_padding: Optional[List[Tuple[int, int]]] = None):
         """Slices/unpads data according to merger and tiler settings, as well as additional padding.
@@ -295,22 +191,10 @@ class Merger:
 
             extra_padding (tuple of tuples of two ints, optional): Specifies padding that was applied to the data.
                 Number of values padded to the edges of each axis.
-                ((before_1, after_1), … (before_N, after_N)) unique pad widths for each axis.
+                ((before_1, after_1), â€¦ (before_N, after_N)) unique pad widths for each axis.
                 Default is None.
         """
-        if extra_padding:
-            sl = [
-                slice(pad_from, shape - pad_to)
-                for shape, (pad_from, pad_to) in zip(self.tiler.data_shape, extra_padding)
-            ]
-        else:
-            sl = [slice(None, self.tiler.data_shape[i]) for i in range(len(self.tiler.data_shape))]
-
-        # if merger has logits dimension, add another slicing in front
-        if self.logits:
-            sl = [slice(None, None, None)] + sl
-
-        return data[tuple(sl)]
+        pass
 
     def merge(
         self,
@@ -327,7 +211,7 @@ class Merger:
 
             extra_padding (tuple of tuples of two ints, optional): Specifies padding that was applied to the data.
                 Number of values padded to the edges of each axis.
-                ((before_1, after_1), … (before_N, after_N)) unique pad widths for each axis.
+                ((before_1, after_1), â€¦ (before_N, after_N)) unique pad widths for each axis.
                 Default is None.
 
             argmax (bool): If argmax is True, the first dimension will be argmaxed.
@@ -344,26 +228,4 @@ class Merger:
         Returns:
             np.ndarray: Final merged data array obtained from added tiles.
         """
-
-        data = self.data
-
-        if normalize_by_weights:
-            # ignoring division by zero
-            # alternatively, set values < atol to 1
-            # https://github.com/the-lay/tiler/blob/46e948bb2bd7a909e954baf87a0c15b384109fde/tiler/merger.py#L314
-            # TODO check which way is better
-            #  ignoring should be more precise without atol
-            #  but can hide other errors
-            with np.errstate(divide="ignore", invalid="ignore"):
-                data = np.nan_to_num(data / self.weights_sum)
-
-        if unpad:
-            data = self._unpad(data, extra_padding)
-
-        if argmax:
-            data = np.argmax(data, 0)
-
-        if dtype is not None:
-            return data.astype(dtype)
-        else:
-            return data.astype(self.data_dtype)
+        pass

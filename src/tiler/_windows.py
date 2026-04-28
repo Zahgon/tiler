@@ -1,33 +1,20 @@
-# Heavily based on scipy code
-# For more information please refer to scipy/signal/windows/windows.py
 from typing import List, Union
-
 import numpy as np
 
 
 def _len_guards(m: int):
     """Handle small or incorrect window lengths"""
-    if int(m) != m or m < 0:
-        raise ValueError("Window length m must be a non-negative integer")
-    return m <= 1
+    pass
 
 
 def _general_cosine(m: int, a: Union[np.ndarray, List]):
     """Generic weighted sum of cosine terms window"""
-    if _len_guards(m):
-        return np.ones(m)
-
-    fac = np.linspace(-np.pi, np.pi, m)
-    w = np.zeros(m)
-    for k in range(len(a)):
-        w += a[k] * np.cos(k * fac)
-
-    return w
+    pass
 
 
 def _general_hamming(m: int, alpha: float):
     """Return a generalized Hamming window."""
-    return _general_cosine(m, [alpha, 1.0 - alpha])
+    pass
 
 
 def _boxcar(m: int):
@@ -42,9 +29,7 @@ def _boxcar(m: int):
     Returns:
         np.ndarray: boxcar window
     """
-    if _len_guards(m):
-        return np.ones(m)
-    return np.ones(m, dtype=float)
+    pass
 
 
 def _triang(m: int):
@@ -56,17 +41,7 @@ def _triang(m: int):
     Returns:
         np.ndarray: triangular window
     """
-    if _len_guards(m):
-        return np.ones(m)
-
-    n = np.arange(1, (m + 1) // 2 + 1)
-    if m % 2 == 0:
-        w = (2 * n - 1.0) / m
-        w = np.r_[w, w[::-1]]
-    else:
-        w = 2 * n / (m + 1.0)
-        w = np.r_[w, w[-2::-1]]
-    return w
+    pass
 
 
 def _parzen(m: int):
@@ -78,16 +53,7 @@ def _parzen(m: int):
     Returns:
         np.ndarray: Parzen window
     """
-    if _len_guards(m):
-        return np.ones(m)
-
-    n = np.arange(-(m - 1) / 2.0, (m - 1) / 2.0 + 0.5, 1.0)
-    na = np.extract(n < -(m - 1) / 4.0, n)
-    nb = np.extract(abs(n) <= (m - 1) / 4.0, n)
-    wa = 2 * (1 - np.abs(na) / (m / 2.0)) ** 3.0
-    wb = 1 - 6 * (np.abs(nb) / (m / 2.0)) ** 2.0 + 6 * (np.abs(nb) / (m / 2.0)) ** 3.0
-    w = np.r_[wa, wb, wa[::-1]]
-    return w
+    pass
 
 
 def _bohman(m: int):
@@ -99,13 +65,7 @@ def _bohman(m: int):
     Returns:
         np.ndarray: Bohman window
     """
-    if _len_guards(m):
-        return np.ones(m)
-
-    fac = np.abs(np.linspace(-1, 1, m)[1:-1])
-    w = (1 - fac) * np.cos(np.pi * fac) + 1.0 / np.pi * np.sin(np.pi * fac)
-    w = np.r_[0, w, 0]
-    return w
+    pass
 
 
 def _blackman(m: int):
@@ -117,7 +77,7 @@ def _blackman(m: int):
     Returns:
         np.ndarray: minimum 4-term Blackman-Harris window according to Nuttall
     """
-    return _general_cosine(m, [0.42, 0.50, 0.08])
+    pass
 
 
 def _nuttall(m: int):
@@ -129,7 +89,7 @@ def _nuttall(m: int):
     Returns:
         np.ndarray: minimum 4-term Blackman-Harris window
     """
-    return _general_cosine(m, [0.3635819, 0.4891775, 0.1365995, 0.0106411])
+    pass
 
 
 def _blackmanharris(m: int):
@@ -141,7 +101,7 @@ def _blackmanharris(m: int):
     Returns:
         np.ndarray: minimum 4-term Blackman-Harris window
     """
-    return _general_cosine(m, [0.35875, 0.48829, 0.14128, 0.01168])
+    pass
 
 
 def _bartlett(m: int):
@@ -153,13 +113,7 @@ def _bartlett(m: int):
     Returns:
         np.ndarray: Bartlett window
     """
-    if _len_guards(m):
-        return np.ones(m)
-
-    n = np.arange(0, m)
-    w = np.where(np.less_equal(n, (m - 1) / 2.0), 2.0 * n / (m - 1), 2.0 - 2.0 * n / (m - 1))
-
-    return w
+    pass
 
 
 def _hann(m: int):
@@ -171,7 +125,7 @@ def _hann(m: int):
     Returns:
         np.ndarray: Hann window
     """
-    return _general_hamming(m, 0.5)
+    pass
 
 
 def _barthann(m: int):
@@ -183,14 +137,7 @@ def _barthann(m: int):
     Returns:
         np.ndarray: modified Bartlett-Hann window
     """
-    if _len_guards(m):
-        return np.ones(m)
-
-    n = np.arange(0, m)
-    fac = np.abs(n / (m - 1.0) - 0.5)
-    w = 0.62 - 0.48 * fac + 0.38 * np.cos(2 * np.pi * fac)
-
-    return w
+    pass
 
 
 def _hamming(m: int):
@@ -202,27 +149,14 @@ def _hamming(m: int):
     Returns:
         np.ndarray: Hamming window
     """
-    return _general_hamming(m, 0.54)
+    pass
 
 
-_mapping = {
-    "boxcar": _boxcar,
-    "triang": _triang,
-    "parzen": _parzen,
-    "bohman": _bohman,
-    "blackman": _blackman,
-    "nuttall": _nuttall,
-    "blackmanharris": _blackmanharris,
-    "bartlett": _bartlett,
-    "hann": _hann,
-    "barthann": _barthann,
-    "hamming": _hamming,
-}
+_mapping = {'boxcar': _boxcar, 'triang': _triang, 'parzen': _parzen,
+    'bohman': _bohman, 'blackman': _blackman, 'nuttall': _nuttall,
+    'blackmanharris': _blackmanharris, 'bartlett': _bartlett, 'hann': _hann,
+    'barthann': _barthann, 'hamming': _hamming}
 
 
 def get_window(window: str, length: int):
-    fn = _mapping.get(window, None)
-    if not fn:
-        raise ValueError(f"Window function {window} is not supported.")
-
-    return fn(length)
+    pass
